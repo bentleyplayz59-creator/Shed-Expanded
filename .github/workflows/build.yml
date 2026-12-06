@@ -58,13 +58,14 @@ jobs:
           import xml.etree.ElementTree as ET
 
           tiers = {
-              "ShedExpanded": ((160, 128), (23, 20), "BentleyPlayz_ExpandedShed.tmx"),
-              "ShedExpandedPlus": ((176, 144), (27, 23), "BentleyPlayz_ExpandedShedPlus.tmx"),
+              "ShedExpanded": ((160, 160), (23, 20), "BentleyPlayz_ExpandedShed.tmx"),
+              "ShedExpandedPlus": ((176, 176), (27, 23), "BentleyPlayz_ExpandedShedPlus.tmx"),
           }
           for tier, (image_size, map_size, map_name) in tiers.items():
               exterior = Image.open(f"src/content/{tier}.png").convert("RGBA")
               mask = Image.open(f"src/content/{tier}_PaintMask.png").convert("RGBA")
               assert exterior.size == image_size, (tier, exterior.size)
+              assert image_size[0] == image_size[1], f"{tier}: exterior aspect ratio is distorted: {image_size}"
               assert mask.size == exterior.size, (tier, mask.size, exterior.size)
               groups = {"walls": (255, 0, 0, 255), "roof": (0, 255, 0, 255), "trim": (0, 0, 255, 255)}
               counts = {name: sum(pixel == rgba for pixel in mask.getdata()) for name, rgba in groups.items()}

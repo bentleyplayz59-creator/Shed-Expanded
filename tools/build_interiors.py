@@ -43,7 +43,15 @@ def expand_map(filename, target_width, target_height, interior_width, interior_h
         if len(tiles) != source_width * source_height:
             raise ValueError(f"Layer {layer.attrib.get('name')} has an invalid tile count.")
         rows = [tiles[y * source_width:(y + 1) * source_width] for y in range(source_height)]
-        widened = [row[:-1] + [row[-2]] * right_growth + [row[-1]] for row in rows]
+        def extension_tile(row):
+            # Preserve the multi-tile bottom-right corner. The vanilla Front
+            # layer ends with straight-edge, corner, corner tiles; repeating
+            # the penultimate corner stamps it across the expanded edge.
+            if row[-1] != 0 and row[-2] != 0 and row[-3] != row[-2]:
+                return row[-3]
+            return row[-2]
+
+        widened = [row[:-1] + [extension_tile(row)] * right_growth + [row[-1]] for row in rows]
         insert_at = source_height - 2
         floor_row = widened[insert_at - 1][:]
         widened[insert_at:insert_at] = [floor_row[:] for _ in range(vertical_growth)]

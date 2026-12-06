@@ -3,7 +3,7 @@ from PIL import Image
 import hashlib
 
 ROOT = Path(__file__).resolve().parents[1]
-TIERS = {"ShedExpanded": (160, 128), "ShedExpandedPlus": (176, 144)}
+TIERS = {"ShedExpanded": (160, 160), "ShedExpandedPlus": (176, 176)}
 GROUPS = {"walls": (255, 0, 0), "roof": (0, 255, 0), "trim": (0, 0, 255)}
 
 def fail(message):
@@ -18,6 +18,8 @@ def main():
         image, mask = Image.open(image_path).convert("RGBA"), Image.open(mask_path).convert("RGBA")
         if image.size != expected_size or mask.size != image.size:
             fail(f"{tier}: expected matching {expected_size} images; got {image.size} and {mask.size}.")
+        if image.width != image.height:
+            fail(f"{tier}: exterior sprite must preserve the original square proportions, got {image.size}.")
         image_pixels, mask_pixels = list(image.getdata()), list(mask.getdata())
         visible, bounds = sum(pixel[3] > 0 for pixel in image_pixels), image.getchannel("A").getbbox()
         if visible < 5000 or not bounds or bounds[2] - bounds[0] < 100 or bounds[3] - bounds[1] < 100:

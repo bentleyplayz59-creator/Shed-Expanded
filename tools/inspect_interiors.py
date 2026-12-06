@@ -39,6 +39,18 @@ def main():
         layers = root.findall("layer")
         if len(layers) != 3:
             fail(f"{filename}: expected 3 preserved vanilla layers, got {len(layers)}.")
+        # Verify the expanded Front layer continues the straight bottom edge
+        # before preserving the original two-tile bottom-right corner.
+        front = next((layer for layer in layers if layer.attrib.get("name") == "Front"), None)
+        if front is None:
+            fail(f"{filename}: missing Front layer.")
+        growth = width - 19
+        expanded_corner_y = 15 + (height - 17)
+        front_data = front.find("data")
+        front_tiles = [int(tile.attrib.get("gid", "0")) for tile in front_data.findall("tile")]
+        front_row = front_tiles[expanded_corner_y * width:(expanded_corner_y + 1) * width]
+        if front_row[-2:] != [2343, 2344] or front_row[-growth-2:-2] != [2342] * growth:
+            fail(f"{filename}: bottom-right corner was repeated instead of extended cleanly: {front_row[-growth-2:]}")
         for layer in layers:
             if (int(layer.attrib["width"]), int(layer.attrib["height"])) != (width, height):
                 fail(f"{filename}: layer {layer.attrib.get('name')} has incorrect dimensions.")

@@ -6,7 +6,7 @@ SOURCE = ROOT / "reference" / "decoded assets"
 OUT = ROOT / "src" / "content"
 OUT.mkdir(parents=True, exist_ok=True)
 SOURCE_SIZE = (128, 128)
-TIERS = {"ShedExpanded": (160, 128), "ShedExpandedPlus": (176, 144)}
+TIERS = {"ShedExpanded": (160, 160), "ShedExpandedPlus": (176, 176)}
 PAINT_MARKERS = {(255, 0, 0), (0, 255, 0), (0, 0, 255)}
 
 def normalize_paint_mask(image):
