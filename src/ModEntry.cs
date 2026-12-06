@@ -18,7 +18,7 @@ internal sealed class ModEntry : Mod
 
     public override void Entry(IModHelper helper)
     {
-        this.textureAssetKey = helper.ModContent.GetInternalAssetName("content/ShedExpanded.png").Name;
+        this.textureAssetKey = helper.ModContent.GetInternalAssetName("content/ShedExpanded.png").BaseName;
         this.paintMaskAssetKey = this.textureAssetKey + "_PaintMask";
 
         helper.Events.Content.AssetRequested += this.OnAssetRequested;
