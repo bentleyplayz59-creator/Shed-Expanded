@@ -30,10 +30,29 @@ jobs:
         if: github.ref != env.RELEASE_REF
 
       - name: Install image-generation dependency
-        run: python -m pip install --disable-pip-version-check pillow
+        run: python -m pip install --disable-pip-version-check Pillow
+
+      - name: Check Python tool syntax
+        run: python -m py_compile tools/build_exterior.py tools/inspect_exterior.py tools/preview_exterior.py
 
       - name: Generate expanded shed exterior
         run: python tools/build_exterior.py
+
+      - name: Inspect generated exterior and validate annotations
+        run: python tools/inspect_exterior.py
+
+      - name: Generate preview images and validate annotation report
+        run: python tools/preview_exterior.py preview
+
+      - name: Verify preview files and annotation labels
+        shell: bash
+        run: |
+          test -s preview/ShedExpanded_1x.png
+          test -s preview/ShedExpanded_preview_5x.png
+          test -s preview/annotations.txt
+          grep -q '^SHED_EXPANDED_ALPHA_MAP$' preview/annotations.txt
+          test "$(grep -c '^[.#]\{36\}$' preview/annotations.txt)" -eq 32
+          echo "Preview images and all 32 annotation rows verified."
 
       - name: Build DLL and installable mod ZIP
         run: dotnet build src/ShedExpanded.csproj --configuration Release
@@ -41,7 +60,6 @@ jobs:
       - name: Verify exterior and exact mod ZIP structure
         shell: bash
         run: |
-          test -s src/content/ShedExpanded.png
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
@@ -65,10 +83,20 @@ jobs:
               assert not missing, f"Missing required package entries: {sorted(missing)}"
               roots = {name.split("/", 1)[0] for name in names if name.strip("/")}
               assert roots == {"ShedExpanded"}, f"Unexpected ZIP root folders: {sorted(roots)}"
-              assert all(name.startswith("ShedExpanded/") for name in names if name.strip("/")), "Files found outside mod root"
+              assert all(name.startswith("ShedExpanded/") for name in names if name.strip("/")), "File found outside mod root"
           print("Verified ZIP:", archive)
           print("Verified structure: ZIP -> ShedExpanded -> manifest, DLL, content/")
           PY
+
+      - name: Upload visual inspection previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShedExpanded-visual-inspection
+          path: |
+            preview/ShedExpanded_1x.png
+            preview/ShedExpanded_preview_5x.png
+            preview/annotations.txt
+          if-no-files-found: error
 
       - name: Upload release ZIPs
         uses: Pathoschild/SMAPI-ModBuildWorkflow/upload-release-artifacts@v1
