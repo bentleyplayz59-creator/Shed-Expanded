@@ -56,7 +56,6 @@ internal sealed class ModEntry : Mod
                     HumanDoor = new Point(4, 4),
                     CollisionMap = "XXXXXXXXX\nXXXXXXXXX\nXXXXXXXXX\nXXXXXXXXX\nXXXXXXXXX",
                     IndoorMap = "BentleyPlayz_ExpandedShed",
-                    IndoorMapType = "StardewValley.Shed"
                 };
                 buildings[UpgradedBuildingId] = new BuildingData
                 {
@@ -71,7 +70,6 @@ internal sealed class ModEntry : Mod
                     CollisionMap = "XXXXXXXXXX\nXXXXXXXXXX\nXXXXXXXXXX\nXXXXXXXXXX\nXXXXXXXXXX\nXXXXXXXXXX",
                     BuildingToUpgrade = BuildingId,
                     IndoorMap = "BentleyPlayz_ExpandedShedPlus",
-                    IndoorMapType = "StardewValley.Shed"
                 };
             });
         }
