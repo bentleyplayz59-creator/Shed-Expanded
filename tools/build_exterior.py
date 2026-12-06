@@ -26,8 +26,11 @@ def generate_tier(source_name, output_name, target_size):
         raise FileNotFoundError(f"Required vanilla reference asset is missing: {source_path}")
     with Image.open(source_path) as source:
         image = source.convert("RGBA")
-        if image.size != (112, 128):
-            raise ValueError(f"{source_name} must be 112x128, got {image.size}")
+        if image.size != (128, 128):
+            raise ValueError(f"{source_name} must be 128x128, got {image.size}")
+        # XNB metadata marks only the left 112x128 pixels as used. Remove
+        # the unused transparent padding before proportional scaling.
+        image = image.crop((0, 0, 112, 128))
         # Both axes use the same scale (within one rounding pixel), avoiding
         # the visibly compressed roof/building produced by square resizing.
         expected_height = round(target_size[0] * image.height / image.width)
