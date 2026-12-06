@@ -29,8 +29,10 @@ def main():
     visible = sum(p[3] > 0 for p in pixels)
     if visible < 1000: error(f"Only {visible} visible pixels; expected at least 1000")
     vanilla = source.crop((0, 0, 112, 128))
-    if image.crop((16, 0, 128, 128)).tobytes() == vanilla.tobytes():
-        error("Generated center facade still matches the vanilla source crop")
+    vanilla_extended = Image.new("RGBA", (144, 128), (0, 0, 0, 0))
+    vanilla_extended.paste(vanilla, (16, 0))
+    if image.tobytes() == vanilla_extended.tobytes():
+        error("Generated image contains only the vanilla facade; expansion strips are missing")
     annotation("Exterior dimensions", f"{image.width}x{image.height}; expected 144x128")
     annotation("Exterior alpha bounds", f"{bounds}; {visible} visible pixels")
     annotation("Exterior palette", f"{len(set(pixels))} distinct RGBA colors")
