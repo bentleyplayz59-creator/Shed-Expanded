@@ -1,0 +1,35 @@
+name: Preview Shed Expanded Exterior
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install Pillow
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Check Python syntax
+        run: python -m py_compile tools/build_exterior.py tools/inspect_exterior.py tools/preview_exterior.py
+      - name: Generate exterior
+        run: python tools/build_exterior.py
+      - name: Inspect exterior and validate annotations
+        run: python tools/inspect_exterior.py
+      - name: Generate preview and validate annotation report
+        run: python tools/preview_exterior.py preview
+      - name: Upload preview output
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShedExpanded-exterior-preview
+          path: |
+            preview/ShedExpanded_1x.png
+            preview/ShedExpanded_preview_5x.png
+            preview/annotations.txt
+          if-no-files-found: error
