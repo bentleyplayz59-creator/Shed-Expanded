@@ -35,7 +35,7 @@ jobs:
       - name: Check Python tool syntax
         run: python -m py_compile tools/build_exterior.py tools/inspect_exterior.py tools/preview_exterior.py
 
-      - name: Generate continuous exterior and paint mask
+      - name: Generate extended vanilla Big Shed exterior and paint mask
         run: python tools/build_exterior.py
 
       - name: Inspect exterior and validate paint groups
@@ -66,7 +66,7 @@ jobs:
 
           exterior = Image.open("src/content/ShedExpanded.png").convert("RGBA")
           mask = Image.open("src/content/ShedExpanded_PaintMask.png").convert("RGBA")
-          assert exterior.size == (144, 128), exterior.size
+          assert exterior.size == (160, 128), exterior.size
           assert mask.size == exterior.size, (mask.size, exterior.size)
           groups = {(255, 0, 0), (0, 255, 0), (0, 0, 255)}
           used = {p[:3] for p in mask.getdata() if p[3] > 0}
