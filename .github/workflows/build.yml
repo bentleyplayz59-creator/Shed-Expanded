@@ -1,0 +1,60 @@
+name: Build Shed Expanded
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+env:
+  RELEASE_REF: refs/heads/main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Add SMAPI build environment
+        uses: Pathoschild/SMAPI-ModBuildWorkflow/add-build-environment@v1
+
+      - name: Set preview version on non-release refs
+        uses: Pathoschild/SMAPI-ModBuildWorkflow/set-prerelease-versions@v1
+        if: github.ref != env.RELEASE_REF
+
+      - name: Install image-generation dependency
+        run: python -m pip install --disable-pip-version-check pillow
+
+      - name: Generate expanded shed exterior
+        run: python tools/build_exterior.py
+
+      - name: Build DLL and installable mod ZIP
+        run: dotnet build src/ShedExpanded.csproj --configuration Release
+
+      - name: Verify generated exterior and package
+        shell: bash
+        run: |
+          test -s src/assets/ShedExpanded.png
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          image = Image.open("src/assets/ShedExpanded.png")
+          assert image.size == (144, 128), image.size
+          print("Exterior verified:", image.size)
+          zips = list(Path("_releases").glob("*.zip"))
+          assert zips, "No installable mod ZIP was produced"
+          print("Installable ZIPs:", *(str(path) for path in zips), sep="\n")
+          PY
+
+      - name: Upload release ZIPs
+        uses: Pathoschild/SMAPI-ModBuildWorkflow/upload-release-artifacts@v1
+        with:
+          path: _releases
+          create_attestations: ${{ github.ref == env.RELEASE_REF }}
