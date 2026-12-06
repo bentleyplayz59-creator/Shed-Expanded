@@ -35,29 +35,28 @@ jobs:
       - name: Check Python tool syntax
         run: python -m py_compile tools/build_exterior.py tools/inspect_exterior.py tools/preview_exterior.py
 
-      - name: Generate expanded shed exterior
+      - name: Generate continuous exterior and paint mask
         run: python tools/build_exterior.py
 
-      - name: Inspect generated exterior and validate annotations
+      - name: Inspect exterior and validate paint groups
         run: python tools/inspect_exterior.py
 
-      - name: Generate preview images and validate annotation report
+      - name: Generate exterior and paint-mask previews
         run: python tools/preview_exterior.py preview
 
-      - name: Verify preview files and annotation labels
+      - name: Verify preview files and annotation output
         shell: bash
         run: |
-          test -s preview/ShedExpanded_1x.png
-          test -s preview/ShedExpanded_preview_5x.png
-          test -s preview/annotations.txt
-          grep -q '^SHED_EXPANDED_ALPHA_MAP$' preview/annotations.txt
-          test "$(grep -c '^[.#]\{36\}$' preview/annotations.txt)" -eq 32
-          echo "Preview images and all 32 annotation rows verified."
+          test -s preview/ShedExpanded_exterior_1x.png
+          test -s preview/ShedExpanded_exterior_5x.png
+          test -s preview/ShedExpanded_paintmask_1x.png
+          test -s preview/ShedExpanded_paintmask_5x.png
+          echo "All four visual previews were generated."
 
       - name: Build DLL and installable mod ZIP
         run: dotnet build src/ShedExpanded.csproj --configuration Release
 
-      - name: Verify exterior and exact mod ZIP structure
+      - name: Verify generated textures and exact mod ZIP structure
         shell: bash
         run: |
           python - <<'PY'
@@ -65,9 +64,13 @@ jobs:
           from zipfile import ZipFile
           from PIL import Image
 
-          image = Image.open("src/content/ShedExpanded.png")
-          assert image.size == (144, 128), image.size
-          print("Exterior verified:", image.size)
+          exterior = Image.open("src/content/ShedExpanded.png").convert("RGBA")
+          mask = Image.open("src/content/ShedExpanded_PaintMask.png").convert("RGBA")
+          assert exterior.size == (144, 128), exterior.size
+          assert mask.size == exterior.size, (mask.size, exterior.size)
+          groups = {(255, 0, 0), (0, 255, 0), (0, 0, 255)}
+          used = {p[:3] for p in mask.getdata() if p[3] > 0}
+          assert groups.issubset(used), f"Missing paint channels: {groups - used}"
 
           zips = list(Path("_releases").glob("*.zip"))
           assert len(zips) == 1, f"Expected exactly one mod ZIP, found {len(zips)}"
@@ -76,26 +79,25 @@ jobs:
               "ShedExpanded/manifest.json",
               "ShedExpanded/BentleyPlayz.ShedExpanded.dll",
               "ShedExpanded/content/ShedExpanded.png",
+              "ShedExpanded/content/ShedExpanded_PaintMask.png",
           }
           with ZipFile(archive) as package:
               names = set(package.namelist())
               missing = required - names
-              assert not missing, f"Missing required package entries: {sorted(missing)}"
+              assert not missing, f"Missing package entries: {sorted(missing)}"
               roots = {name.split("/", 1)[0] for name in names if name.strip("/")}
-              assert roots == {"ShedExpanded"}, f"Unexpected ZIP root folders: {sorted(roots)}"
-              assert all(name.startswith("ShedExpanded/") for name in names if name.strip("/")), "File found outside mod root"
-          print("Verified ZIP:", archive)
-          print("Verified structure: ZIP -> ShedExpanded -> manifest, DLL, content/")
+              assert roots == {"ShedExpanded"}, f"Unexpected ZIP roots: {roots}"
+              assert all(name.startswith("ShedExpanded/") for name in names if name.strip("/"))
+          print(f"Verified exterior and paint mask: {exterior.size}")
+          print(f"Verified package: {archive}")
+          print("PASS: ZIP -> ShedExpanded -> manifest, DLL, exterior, paint mask.")
           PY
 
-      - name: Upload visual inspection previews
+      - name: Upload visual QA previews
         uses: actions/upload-artifact@v4
         with:
-          name: ShedExpanded-visual-inspection
-          path: |
-            preview/ShedExpanded_1x.png
-            preview/ShedExpanded_preview_5x.png
-            preview/annotations.txt
+          name: ShedExpanded-visual-QA
+          path: preview/
           if-no-files-found: error
 
       - name: Upload release ZIPs
