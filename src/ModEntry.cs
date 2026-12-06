@@ -12,7 +12,7 @@ internal sealed class ModEntry : Mod
 
     public override void Entry(IModHelper helper)
     {
-        this.textureAssetKey = helper.ModContent.GetActualAssetKey("assets/ShedExpanded.png");
+        this.textureAssetKey = helper.ModContent.GetInternalAssetName("assets/ShedExpanded.png").Name;
         helper.Events.Content.AssetRequested += this.OnAssetRequested;
         this.Monitor.Log("Shed Expanded prototype loaded. Building footprint: 9 x 5 tiles.", LogLevel.Info);
     }
