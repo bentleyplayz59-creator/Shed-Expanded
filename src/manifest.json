@@ -1,7 +1,7 @@
 {
   "Name": "Shed Expanded",
   "Author": "BentleyPlayz",
-  "Version": "0.2.1",
+  "Version": "0.2.2",
   "Description": "Adds a two-tier expanded shed progression with larger custom interiors and paintable exteriors.",
   "UniqueID": "BentleyPlayz.ShedExpanded",
   "EntryDll": "BentleyPlayz.ShedExpanded.dll",

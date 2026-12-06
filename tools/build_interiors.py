@@ -10,10 +10,10 @@ TIERS = (
     ("BentleyPlayz_ExpandedShed.tmx", 23, 20, 21, 15),
     ("BentleyPlayz_ExpandedShedPlus.tmx", 27, 23, 25, 18),
 )
-TILE_SHEETS = (
-    ".._.._.._.._.._.._.._.._Maps_townInterior.png",
-    ".._.._.._.._.._.._.._.._Maps_walls_and_floors.png",
-)
+TILE_SHEETS = {
+    "townInterior.png": ".._.._.._.._.._.._.._.._Maps_townInterior.png",
+    "walls_and_floors.png": ".._.._.._.._.._.._.._.._Maps_walls_and_floors.png",
+}
 
 def expand_map(filename, target_width, target_height, interior_width, interior_height):
     tree = ET.parse(SOURCE)
@@ -52,6 +52,17 @@ def expand_map(filename, target_width, target_height, interior_width, interior_h
             ET.SubElement(data, "tile", {"gid": str(gid)})
         layer.set("width", str(target_width))
         layer.set("height", str(target_height))
+    # Give each map self-contained, package-local tilesheet references.
+    # SMAPI resolves these relative to the TMX file; parent-relative vanilla
+    # paths become encoded asset names and fail for mod-owned maps.
+    for image in root.findall(".//tileset/image"):
+        source_name = image.attrib.get("source", "").replace("\\", "/").rsplit("/", 1)[-1]
+        if "townInterior" in source_name:
+            image.set("source", "townInterior.png")
+        elif "walls_and_floors" in source_name:
+            image.set("source", "walls_and_floors.png")
+        else:
+            raise ValueError(f"{filename}: unexpected tilesheet source {image.attrib.get('source')!r}")
     OUT.mkdir(parents=True, exist_ok=True)
     tree.write(OUT / filename, encoding="utf-8", xml_declaration=True)
     if target_width - 2 != interior_width or target_height - 5 != interior_height:
@@ -62,11 +73,11 @@ def main():
     if not SOURCE.is_file():
         raise FileNotFoundError(f"Required vanilla Big Shed map is missing: {SOURCE}")
     OUT.mkdir(parents=True, exist_ok=True)
-    for filename in TILE_SHEETS:
-        source = SOURCE_DIR / filename
+    for packaged_name, source_name in TILE_SHEETS.items():
+        source = SOURCE_DIR / source_name
         if not source.is_file():
             raise FileNotFoundError(f"Required vanilla tilesheet is missing: {source}")
-        shutil.copy2(source, OUT / filename)
+        shutil.copy2(source, OUT / packaged_name)
     for filename, width, height, interior_width, interior_height in TIERS:
         expand_map(filename, width, height, interior_width, interior_height)
 

@@ -6,10 +6,7 @@ MAPS = {
     "BentleyPlayz_ExpandedShed.tmx": (23, 20, 21, 15),
     "BentleyPlayz_ExpandedShedPlus.tmx": (27, 23, 25, 18),
 }
-TILE_SHEETS = (
-    ".._.._.._.._.._.._.._.._Maps_townInterior.png",
-    ".._.._.._.._.._.._.._.._Maps_walls_and_floors.png",
-)
+TILE_SHEETS = ("townInterior.png", "walls_and_floors.png")
 
 def fail(message):
     print(f"::error title=Interior map validation::{message}", flush=True)
@@ -20,6 +17,9 @@ def main():
     for filename in TILE_SHEETS:
         if not (map_dir / filename).is_file():
             fail(f"Missing map tilesheet: {filename}")
+    for tilesheet in TILE_SHEETS:
+        if not (map_dir / tilesheet).is_file():
+            fail(f"Missing package-local tilesheet: {tilesheet}")
     for filename, expected in MAPS.items():
         path = map_dir / filename
         if not path.is_file():
@@ -31,6 +31,11 @@ def main():
         warp = root.find("./properties/property[@name='Warp']")
         if warp is None or warp.attrib.get("value", "").split()[:2] != ["9", str(height)]:
             fail(f"{filename}: original doorway warp wasn't preserved.")
+        sources = [image.attrib.get("source", "") for image in root.findall(".//tileset/image")]
+        if set(sources) != set(TILE_SHEETS):
+            fail(f"{filename}: expected only package-local tilesheets {TILE_SHEETS}, got {sources}")
+        if any(Path(source).name != source or ".." in source or source.startswith("/") for source in sources):
+            fail(f"{filename}: non-local or parent-relative tilesheet reference: {sources}")
         layers = root.findall("layer")
         if len(layers) != 3:
             fail(f"{filename}: expected 3 preserved vanilla layers, got {len(layers)}.")

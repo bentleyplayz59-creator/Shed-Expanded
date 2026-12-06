@@ -73,6 +73,10 @@ jobs:
               assert map_path.is_file(), map_path
               map_root = ET.parse(map_path).getroot()
               assert (int(map_root.attrib["width"]), int(map_root.attrib["height"])) == map_size
+              tile_sources = [image.attrib.get("source", "") for image in map_root.findall(".//tileset/image")]
+              assert set(tile_sources) == {"townInterior.png", "walls_and_floors.png"}, (tier, tile_sources)
+              assert all(Path(source).name == source and ".." not in source and not source.startswith("/") for source in tile_sources), (tier, tile_sources)
+              assert all((map_path.parent / source).is_file() for source in tile_sources), (tier, tile_sources)
               assert len(map_root.findall("layer")) == 3
               print(f"Verified {tier}: texture={image_size}, map={map_size}, paint={counts}")
 
@@ -88,8 +92,8 @@ jobs:
               "ShedExpanded/content/ShedExpandedPlus_PaintMask.png",
               "ShedExpanded/content/Maps/BentleyPlayz_ExpandedShed.tmx",
               "ShedExpanded/content/Maps/BentleyPlayz_ExpandedShedPlus.tmx",
-              "ShedExpanded/content/Maps/.._.._.._.._.._.._.._.._Maps_townInterior.png",
-              "ShedExpanded/content/Maps/.._.._.._.._.._.._.._.._Maps_walls_and_floors.png",
+              "ShedExpanded/content/Maps/townInterior.png",
+              "ShedExpanded/content/Maps/walls_and_floors.png",
           }
           with ZipFile(archive) as package:
               names = set(package.namelist())
