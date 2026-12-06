@@ -28,11 +28,15 @@ def main():
         fail(f"Missing/undersized paint group: {counts}.")
     allowed = set(GROUPS.values())
     for index, (base, paint) in enumerate(zip(ip, mp)):
-        if paint[3] and (base[3] == 0 or paint[:3] not in allowed):
-            fail(f"Invalid mask pixel {index}: base={base}, mask={paint}.")
+        if paint[3] and base[3] == 0:
+            fail(f"Paint mask extends outside the exterior at pixel {index}: base={base}, mask={paint}.")
+        # Vanilla masks retain the original pixel color where no tint is applied.
+        # Only changed mask colors must be one of the three paint-channel markers.
+        if paint[3] and paint[:3] != base[:3] and paint[:3] not in allowed:
+            fail(f"Invalid paint marker at pixel {index}: base={base}, mask={paint}.")
     print(f"Exterior {im.size}; visible={visible}; bounds={bounds}; SHA256={hashlib.sha256(IMAGE.read_bytes()).hexdigest()}")
     print(f"Paint-mask pixel counts: {counts}")
-    print("PASS: exterior and all three paint channels validated.")
+    print("PASS: exterior coverage, unchanged mask pixels, and all three paint channels validated.")
 
 if __name__ == "__main__":
     main()
