@@ -5,8 +5,13 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "reference" / "decoded assets"
 OUT = ROOT / "src" / "content"
 OUT.mkdir(parents=True, exist_ok=True)
-SOURCE_SIZE = (128, 128)
-TIERS = {"ShedExpanded": (160, 160), "ShedExpandedPlus": (176, 176)}
+
+# The vanilla Big Shed texture is 112x128 (7x8 tiles). Keep its
+# proportions when widening it to the custom building footprints.
+TIERS = {
+    "ShedExpanded": (144, 165),       # 9 tiles wide; proportional height
+    "ShedExpandedPlus": (160, 183),   # 10 tiles wide; proportional height
+}
 PAINT_MARKERS = {(255, 0, 0), (0, 255, 0), (0, 0, 255)}
 
 def normalize_paint_mask(image):
@@ -21,8 +26,13 @@ def generate_tier(source_name, output_name, target_size):
         raise FileNotFoundError(f"Required vanilla reference asset is missing: {source_path}")
     with Image.open(source_path) as source:
         image = source.convert("RGBA")
-        if image.size != SOURCE_SIZE:
-            raise ValueError(f"{source_name} must be {SOURCE_SIZE}, got {image.size}")
+        if image.size != (112, 128):
+            raise ValueError(f"{source_name} must be 112x128, got {image.size}")
+        # Both axes use the same scale (within one rounding pixel), avoiding
+        # the visibly compressed roof/building produced by square resizing.
+        expected_height = round(target_size[0] * image.height / image.width)
+        if target_size[1] != expected_height:
+            raise ValueError(f"{output_name}: target {target_size} distorts source aspect; expected height {expected_height}")
         extended = image.resize(target_size, Image.Resampling.NEAREST)
         if output_name.endswith("_PaintMask.png"):
             extended = normalize_paint_mask(extended)
@@ -33,4 +43,4 @@ for tier, size in TIERS.items():
     generate_tier("Big Shed.png", f"{tier}.png", size)
     generate_tier("Big Shed_PaintMask.png", f"{tier}_PaintMask.png", size)
 
-print("Generated both Big Shed exterior tiers and matching paint masks.")
+print("Generated both proportion-correct exterior tiers and matching paint masks.")

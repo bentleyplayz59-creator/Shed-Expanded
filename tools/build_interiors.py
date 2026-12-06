@@ -14,6 +14,10 @@ TILE_SHEETS = {
     "townInterior.png": ".._.._.._.._.._.._.._.._Maps_townInterior.png",
     "walls_and_floors.png": ".._.._.._.._.._.._.._.._Maps_walls_and_floors.png",
 }
+# Vanilla Big Shed Front-layer bottom-right cap. The straight edge tile
+# must occupy every inserted column immediately before these two corner tiles.
+CORNER_TILES = (2343, 2344)
+EDGE_TILE = 2342
 
 def expand_map(filename, target_width, target_height, interior_width, interior_height):
     tree = ET.parse(SOURCE)
@@ -29,8 +33,6 @@ def expand_map(filename, target_width, target_height, interior_width, interior_h
     warp = root.find("./properties/property[@name='Warp']")
     if warp is None:
         raise ValueError("Vanilla Big Shed map has no Warp property.")
-    # Keep existing coordinates fixed so furniture and machines survive upgrades.
-    # New floor space is appended to the right and below the original interior.
     warp.set("value", f"9 {target_height} Farm 21 22")
     layers = root.findall("layer")
     if len(layers) != 3:
@@ -43,26 +45,28 @@ def expand_map(filename, target_width, target_height, interior_width, interior_h
         if len(tiles) != source_width * source_height:
             raise ValueError(f"Layer {layer.attrib.get('name')} has an invalid tile count.")
         rows = [tiles[y * source_width:(y + 1) * source_width] for y in range(source_height)]
-        def expand_row(row):
-            # Preserve the vanilla Front layer's two-tile bottom-right corner.
-            # Insert new straight-edge tiles before both corner tiles, rather
-            # than leaving the first corner inside the expanded section.
-            if row[-1] != 0 and row[-2] != 0 and row[-3] != row[-2]:
-                return row[:-2] + [row[-3]] * right_growth + row[-2:]
-            return row[:-1] + [row[-2]] * right_growth + [row[-1]]
-
-        widened = [expand_row(row) for row in rows]
+        widened = []
+        for y, row in enumerate(rows):
+            if layer.attrib.get("name") == "Front" and tuple(row[-2:]) == CORNER_TILES:
+                widened.append(row[:-2] + [EDGE_TILE] * right_growth + list(CORNER_TILES))
+            else:
+                # Extend the last interior edge tile; preserve the original
+                # outermost boundary tile at the far right.
+                widened.append(row[:-1] + [row[-2]] * right_growth + [row[-1]])
+        # Add floor rows below the existing room, not by duplicating the
+        # decorative bottom-right Front corner into the new floor area.
         insert_at = source_height - 2
-        floor_row = widened[insert_at - 1][:]
-        widened[insert_at:insert_at] = [floor_row[:] for _ in range(vertical_growth)]
+        if layer.attrib.get("name") == "Front":
+            fill_row = widened[insert_at - 1][:]
+            fill_row[-2:] = [0, 0]
+        else:
+            fill_row = widened[insert_at - 1][:]
+        widened[insert_at:insert_at] = [fill_row[:] for _ in range(vertical_growth)]
         data.clear()
         for gid in (value for row in widened for value in row):
             ET.SubElement(data, "tile", {"gid": str(gid)})
         layer.set("width", str(target_width))
         layer.set("height", str(target_height))
-    # Give each map self-contained, package-local tilesheet references.
-    # SMAPI resolves these relative to the TMX file; parent-relative vanilla
-    # paths become encoded asset names and fail for mod-owned maps.
     for image in root.findall(".//tileset/image"):
         source_name = image.attrib.get("source", "").replace("\\", "/").rsplit("/", 1)[-1]
         if "townInterior" in source_name:

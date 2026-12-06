@@ -3,7 +3,7 @@ from PIL import Image
 import hashlib
 
 ROOT = Path(__file__).resolve().parents[1]
-TIERS = {"ShedExpanded": (160, 160), "ShedExpandedPlus": (176, 176)}
+TIERS = {"ShedExpanded": (144, 165), "ShedExpandedPlus": (160, 183)}
 GROUPS = {"walls": (255, 0, 0), "roof": (0, 255, 0), "trim": (0, 0, 255)}
 
 def fail(message):
@@ -12,14 +12,17 @@ def fail(message):
 
 def main():
     for tier, expected_size in TIERS.items():
-        image_path, mask_path = ROOT / f"src/content/{tier}.png", ROOT / f"src/content/{tier}_PaintMask.png"
+        image_path = ROOT / f"src/content/{tier}.png"
+        mask_path = ROOT / f"src/content/{tier}_PaintMask.png"
         if not image_path.is_file() or not mask_path.is_file():
             fail(f"{tier}: exterior or paint mask is missing.")
-        image, mask = Image.open(image_path).convert("RGBA"), Image.open(mask_path).convert("RGBA")
-        if image.size != expected_size or mask.size != image.size:
-            fail(f"{tier}: expected matching {expected_size} images; got {image.size} and {mask.size}.")
-        if image.width != image.height:
-            fail(f"{tier}: exterior sprite must preserve the original square proportions, got {image.size}.")
+        image = Image.open(image_path).convert("RGBA")
+        mask = Image.open(mask_path).convert("RGBA")
+        if image.size != expected_size or mask.size != expected_size:
+            fail(f"{tier}: expected proportion-correct {expected_size} images; got {image.size} and {mask.size}.")
+        ratio = image.width / image.height
+        if abs(ratio - (112 / 128)) > 0.003:
+            fail(f"{tier}: exterior aspect ratio changed from vanilla: {ratio:.5f}.")
         image_pixels, mask_pixels = list(image.getdata()), list(mask.getdata())
         visible, bounds = sum(pixel[3] > 0 for pixel in image_pixels), image.getchannel("A").getbbox()
         if visible < 5000 or not bounds or bounds[2] - bounds[0] < 100 or bounds[3] - bounds[1] < 100:
@@ -35,7 +38,7 @@ def main():
                 fail(f"{tier}: paint mask extends outside exterior at pixel {index}.")
             if paint[3] and paint[:3] != base[:3] and paint[:3] not in allowed:
                 fail(f"{tier}: invalid paint marker at pixel {index}: {paint}.")
-        print(f"PASS: {tier} {image.size}; visible={visible}; bounds={bounds}; SHA256={hashlib.sha256(image_path.read_bytes()).hexdigest()}; markers={counts}.")
+        print(f"PASS: {tier} {image.size}; ratio={ratio:.5f}; visible={visible}; bounds={bounds}; SHA256={hashlib.sha256(image_path.read_bytes()).hexdigest()}; markers={counts}.")
 
 if __name__ == "__main__":
     main()

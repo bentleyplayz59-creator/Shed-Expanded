@@ -7,6 +7,8 @@ MAPS = {
     "BentleyPlayz_ExpandedShedPlus.tmx": (27, 23, 25, 18),
 }
 TILE_SHEETS = ("townInterior.png", "walls_and_floors.png")
+CORNER_TILES = [2343, 2344]
+EDGE_TILE = 2342
 
 def fail(message):
     print(f"::error title=Interior map validation::{message}", flush=True)
@@ -16,10 +18,7 @@ def main():
     map_dir = ROOT / "src" / "content" / "Maps"
     for filename in TILE_SHEETS:
         if not (map_dir / filename).is_file():
-            fail(f"Missing map tilesheet: {filename}")
-    for tilesheet in TILE_SHEETS:
-        if not (map_dir / tilesheet).is_file():
-            fail(f"Missing package-local tilesheet: {tilesheet}")
+            fail(f"Missing package-local tilesheet: {filename}")
     for filename, expected in MAPS.items():
         path = map_dir / filename
         if not path.is_file():
@@ -39,25 +38,32 @@ def main():
         layers = root.findall("layer")
         if len(layers) != 3:
             fail(f"{filename}: expected 3 preserved vanilla layers, got {len(layers)}.")
-        # Verify the expanded Front layer continues the straight bottom edge
-        # before preserving the original two-tile bottom-right corner.
         front = next((layer for layer in layers if layer.attrib.get("name") == "Front"), None)
         if front is None:
             fail(f"{filename}: missing Front layer.")
         growth = width - 19
-        expanded_corner_y = 15 + (height - 17)
-        front_data = front.find("data")
-        front_tiles = [int(tile.attrib.get("gid", "0")) for tile in front_data.findall("tile")]
-        front_row = front_tiles[expanded_corner_y * width:(expanded_corner_y + 1) * width]
-        if front_row[-2:] != [2343, 2344] or front_row[-growth-2:-2] != [2342] * growth:
-            fail(f"{filename}: bottom-right corner was repeated instead of extended cleanly: {front_row[-growth-2:]}")
+        corner_y = 15 + (height - 17)
+        front_tiles = [int(tile.attrib.get("gid", "0")) for tile in front.find("data").findall("tile")]
+        front_row = front_tiles[corner_y * width:(corner_y + 1) * width]
+        if front_row[-2:] != CORNER_TILES:
+            fail(f"{filename}: bottom-right corner cap changed: {front_row[-2:]}")
+        if front_row[-growth-2:-2] != [EDGE_TILE] * growth:
+            fail(f"{filename}: straight bottom edge before corner is malformed: {front_row[-growth-2:-2]}")
+        # Newly inserted floor rows must not contain a copy of the decorative
+        # corner cap at the right edge.
+        inserted_start = 15
+        inserted_end = 15 + (height - 17)
+        for y in range(inserted_start, inserted_end):
+            row = front_tiles[y * width:(y + 1) * width]
+            if row[-2:] == CORNER_TILES:
+                fail(f"{filename}: decorative corner was duplicated into inserted row {y}.")
         for layer in layers:
             if (int(layer.attrib["width"]), int(layer.attrib["height"])) != (width, height):
                 fail(f"{filename}: layer {layer.attrib.get('name')} has incorrect dimensions.")
             data = layer.find("data")
             if data is None or len(data.findall("tile")) != width * height:
                 fail(f"{filename}: layer {layer.attrib.get('name')} has an invalid tile count.")
-        print(f"PASS: {filename}: {expected[2]}x{expected[3]} interior ({expected[2] * expected[3]} tiles).")
+        print(f"PASS: {filename}: {expected[2]}x{expected[3]} interior; clean corner and edge validated.")
 
 if __name__ == "__main__":
     main()
