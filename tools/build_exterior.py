@@ -3,7 +3,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "reference" / "decoded assets" / "Big Shed.png"
-OUTPUT = ROOT / "src" / "assets" / "ShedExpanded.png"
+OUTPUT = ROOT / "src" / "content" / "ShedExpanded.png"
 
 if not SOURCE.is_file():
     raise FileNotFoundError(f"Missing reference exterior: {SOURCE}")

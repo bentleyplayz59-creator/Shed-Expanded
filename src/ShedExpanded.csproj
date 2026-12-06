@@ -4,6 +4,7 @@
     <Version>0.1.0</Version>
     <AssemblyName>BentleyPlayz.ShedExpanded</AssemblyName>
     <RootNamespace>BentleyPlayz.ShedExpanded</RootNamespace>
+    <ModFolderName>ShedExpanded</ModFolderName>
     <LangVersion>10.0</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -13,6 +14,6 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="manifest.json" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="assets/**/*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="content/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

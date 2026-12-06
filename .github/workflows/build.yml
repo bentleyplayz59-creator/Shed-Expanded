@@ -38,19 +38,36 @@ jobs:
       - name: Build DLL and installable mod ZIP
         run: dotnet build src/ShedExpanded.csproj --configuration Release
 
-      - name: Verify generated exterior and package
+      - name: Verify exterior and exact mod ZIP structure
         shell: bash
         run: |
-          test -s src/assets/ShedExpanded.png
+          test -s src/content/ShedExpanded.png
           python - <<'PY'
           from pathlib import Path
+          from zipfile import ZipFile
           from PIL import Image
-          image = Image.open("src/assets/ShedExpanded.png")
+
+          image = Image.open("src/content/ShedExpanded.png")
           assert image.size == (144, 128), image.size
           print("Exterior verified:", image.size)
+
           zips = list(Path("_releases").glob("*.zip"))
-          assert zips, "No installable mod ZIP was produced"
-          print("Installable ZIPs:", *(str(path) for path in zips), sep="\n")
+          assert len(zips) == 1, f"Expected exactly one mod ZIP, found {len(zips)}"
+          archive = zips[0]
+          required = {
+              "ShedExpanded/manifest.json",
+              "ShedExpanded/BentleyPlayz.ShedExpanded.dll",
+              "ShedExpanded/content/ShedExpanded.png",
+          }
+          with ZipFile(archive) as package:
+              names = set(package.namelist())
+              missing = required - names
+              assert not missing, f"Missing required package entries: {sorted(missing)}"
+              roots = {name.split("/", 1)[0] for name in names if name.strip("/")}
+              assert roots == {"ShedExpanded"}, f"Unexpected ZIP root folders: {sorted(roots)}"
+              assert all(name.startswith("ShedExpanded/") for name in names if name.strip("/")), "Files found outside mod root"
+          print("Verified ZIP:", archive)
+          print("Verified structure: ZIP -> ShedExpanded -> manifest, DLL, content/")
           PY
 
       - name: Upload release ZIPs
