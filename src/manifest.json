@@ -1,8 +1,8 @@
 {
   "Name": "Shed Expanded",
   "Author": "BentleyPlayz",
-  "Version": "0.1.0",
-  "Description": "Adds a larger, Robin-buildable shed with a 9 by 5 tile footprint.",
+  "Version": "0.2.0",
+  "Description": "Adds a two-tier expanded shed progression with larger custom interiors and paintable exteriors.",
   "UniqueID": "BentleyPlayz.ShedExpanded",
   "EntryDll": "BentleyPlayz.ShedExpanded.dll",
   "MinimumApiVersion": "4.0.0"

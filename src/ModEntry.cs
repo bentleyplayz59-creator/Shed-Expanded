@@ -5,37 +5,41 @@ using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley.GameData.Buildings;
+using xTile;
 
 namespace BentleyPlayz.ShedExpanded;
 
 internal sealed class ModEntry : Mod
 {
     private const string BuildingId = "BentleyPlayz.ShedExpanded";
+    private const string UpgradedBuildingId = "BentleyPlayz.ShedExpandedPlus";
     private const string PaintDataValue = "Building/-45 -10/Roof/-20 5/Trim/-25 0";
-
-    private string? textureAssetKey;
-    private string? paintMaskAssetKey;
+    private string? textureAssetKey, paintMaskAssetKey, upgradedTextureAssetKey, upgradedPaintMaskAssetKey;
 
     public override void Entry(IModHelper helper)
     {
-        string textureName = helper.ModContent.GetInternalAssetName("content/ShedExpanded.png").Name;
-        this.textureAssetKey = textureName.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
-            ? textureName[..^4]
-            : textureName;
+        this.textureAssetKey = GetTextureAssetKey(helper, "content/ShedExpanded.png");
         this.paintMaskAssetKey = this.textureAssetKey + "_PaintMask";
-
+        this.upgradedTextureAssetKey = GetTextureAssetKey(helper, "content/ShedExpandedPlus.png");
+        this.upgradedPaintMaskAssetKey = this.upgradedTextureAssetKey + "_PaintMask";
         helper.Events.Content.AssetRequested += this.OnAssetRequested;
         helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
+        this.Monitor.Log("Shed Expanded loaded. Tier 1: 9x5 exterior / 21x15 interior. Tier 2: 10x6 exterior / 25x18 interior.", LogLevel.Info);
+    }
 
-        this.Monitor.Log(
-            $"Shed Expanded loaded. Footprint: 9 x 5 tiles. Texture asset: '{this.textureAssetKey}'. Paint mask asset: '{this.paintMaskAssetKey}'.",
-            LogLevel.Info
-        );
+    private static string GetTextureAssetKey(IModHelper helper, string path)
+    {
+        string name = helper.ModContent.GetInternalAssetName(path).Name;
+        return name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
     }
 
     private void OnAssetRequested(object? sender, AssetRequestedEventArgs e)
     {
-        if (e.NameWithoutLocale.IsEquivalentTo("Data/Buildings"))
+        if (e.NameWithoutLocale.IsEquivalentTo("Maps/BentleyPlayz_ExpandedShed"))
+            e.LoadFromModFile<Map>("content/Maps/BentleyPlayz_ExpandedShed.tmx", AssetLoadPriority.Medium);
+        else if (e.NameWithoutLocale.IsEquivalentTo("Maps/BentleyPlayz_ExpandedShedPlus"))
+            e.LoadFromModFile<Map>("content/Maps/BentleyPlayz_ExpandedShedPlus.tmx", AssetLoadPriority.Medium);
+        else if (e.NameWithoutLocale.IsEquivalentTo("Data/Buildings"))
         {
             e.Edit(asset =>
             {
@@ -43,7 +47,7 @@ internal sealed class ModEntry : Mod
                 buildings[BuildingId] = new BuildingData
                 {
                     Name = "Expanded Shed",
-                    Description = "A wider shed with a continuous timber facade.",
+                    Description = "A larger shed with a 21 by 15 tile interior.",
                     Texture = this.textureAssetKey!,
                     Builder = "Robin",
                     BuildDays = 2,
@@ -51,7 +55,22 @@ internal sealed class ModEntry : Mod
                     Size = new Point(9, 5),
                     HumanDoor = new Point(4, 4),
                     CollisionMap = "XXXXXXXXX\nXXXXXXXXX\nXXXXXXXXX\nXXXXXXXXX\nXXXXXXXXX",
-                    IndoorMap = "Shed2",
+                    IndoorMap = "BentleyPlayz_ExpandedShed",
+                    IndoorMapType = "StardewValley.Shed"
+                };
+                buildings[UpgradedBuildingId] = new BuildingData
+                {
+                    Name = "Upgraded Expanded Shed",
+                    Description = "An upgraded shed with a 25 by 18 tile interior.",
+                    Texture = this.upgradedTextureAssetKey!,
+                    Builder = "Robin",
+                    BuildDays = 2,
+                    BuildCost = 0,
+                    Size = new Point(10, 6),
+                    HumanDoor = new Point(5, 5),
+                    CollisionMap = "XXXXXXXXXX\nXXXXXXXXXX\nXXXXXXXXXX\nXXXXXXXXXX\nXXXXXXXXXX\nXXXXXXXXXX",
+                    BuildingToUpgrade = BuildingId,
+                    IndoorMap = "BentleyPlayz_ExpandedShedPlus",
                     IndoorMapType = "StardewValley.Shed"
                 };
             });
@@ -60,64 +79,52 @@ internal sealed class ModEntry : Mod
         {
             e.Edit(asset =>
             {
-                asset.AsDictionary<string, string>().Data[BuildingId] = PaintDataValue;
-                this.Monitor.Log($"Registered Data/PaintData key '{BuildingId}': {PaintDataValue}", LogLevel.Info);
+                var data = asset.AsDictionary<string, string>().Data;
+                data[BuildingId] = PaintDataValue;
+                data[UpgradedBuildingId] = PaintDataValue;
+                this.Monitor.Log("Registered paint data for both shed tiers.", LogLevel.Info);
             });
         }
     }
 
     private void OnGameLaunched(object? sender, GameLaunchedEventArgs e)
     {
+        this.ValidatePaintAssets(BuildingId, this.textureAssetKey!, this.paintMaskAssetKey!);
+        this.ValidatePaintAssets(UpgradedBuildingId, this.upgradedTextureAssetKey!, this.upgradedPaintMaskAssetKey!);
+    }
+
+    private void ValidatePaintAssets(string id, string textureKey, string maskKey)
+    {
         try
         {
-            var paintData = this.Helper.GameContent.Load<Dictionary<string, string>>("Data/PaintData");
-            if (paintData.TryGetValue(BuildingId, out string? paintValue))
-                this.Monitor.Log($"Paint-data lookup PASS for '{BuildingId}': {paintValue}", LogLevel.Info);
+            var data = this.Helper.GameContent.Load<Dictionary<string, string>>("Data/PaintData");
+            if (data.TryGetValue(id, out string? value))
+                this.Monitor.Log($"Paint-data lookup PASS for '{id}': {value}", LogLevel.Info);
             else
-                this.Monitor.Log($"Paint-data lookup FAILED: Data/PaintData has no '{BuildingId}' entry.", LogLevel.Error);
-
-            Texture2D exterior = this.Helper.GameContent.Load<Texture2D>(this.textureAssetKey!);
-            Texture2D mask = this.Helper.GameContent.Load<Texture2D>(this.paintMaskAssetKey!);
-
+                this.Monitor.Log($"Paint-data lookup FAILED: no '{id}' entry.", LogLevel.Error);
+            Texture2D exterior = this.Helper.GameContent.Load<Texture2D>(textureKey);
+            Texture2D mask = this.Helper.GameContent.Load<Texture2D>(maskKey);
             if (exterior.Width != mask.Width || exterior.Height != mask.Height)
             {
-                this.Monitor.Log(
-                    $"Paint-mask size mismatch: exterior is {exterior.Width}x{exterior.Height}, mask is {mask.Width}x{mask.Height}.",
-                    LogLevel.Error
-                );
+                this.Monitor.Log($"Paint-mask size mismatch for '{id}': exterior={exterior.Width}x{exterior.Height}, mask={mask.Width}x{mask.Height}.", LogLevel.Error);
                 return;
             }
-
             var pixels = new Color[mask.Width * mask.Height];
             mask.GetData(pixels);
-
-            int walls = 0;
-            int roof = 0;
-            int trim = 0;
+            int walls = 0, roof = 0, trim = 0;
             foreach (Color pixel in pixels)
             {
-                if (pixel == Color.Red)
-                    walls++;
-                else if (pixel == Color.Lime)
-                    roof++;
-                else if (pixel == Color.Blue)
-                    trim++;
+                if (pixel == Color.Red) walls++;
+                else if (pixel == Color.Lime) roof++;
+                else if (pixel == Color.Blue) trim++;
             }
-
-            this.Monitor.Log(
-                $"Paint-mask lookup PASS: '{this.paintMaskAssetKey}' ({mask.Width}x{mask.Height}); exact opaque markers: red/walls={walls}, lime/roof={roof}, blue/trim={trim}.",
-                LogLevel.Info
-            );
-
+            this.Monitor.Log($"Paint-mask lookup PASS for '{id}': {mask.Width}x{mask.Height}; exact markers red={walls}, lime={roof}, blue={trim}.", LogLevel.Info);
             if (walls == 0 || roof == 0 || trim == 0)
-                this.Monitor.Log("Paint-mask validation FAILED: Stardew requires exact opaque Color.Red, Color.Lime, and Color.Blue pixels.", LogLevel.Error);
+                this.Monitor.Log($"Paint-mask validation FAILED for '{id}': a paint channel is missing.", LogLevel.Error);
         }
         catch (Exception ex)
         {
-            this.Monitor.Log(
-                $"Paint asset validation FAILED. Texture='{this.textureAssetKey}', mask='{this.paintMaskAssetKey}'. {ex}",
-                LogLevel.Error
-            );
+            this.Monitor.Log($"Paint asset validation FAILED for '{id}'. Texture='{textureKey}', mask='{maskKey}'. {ex}", LogLevel.Error);
         }
     }
 }
