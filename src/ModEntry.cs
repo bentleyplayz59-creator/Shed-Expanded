@@ -18,7 +18,10 @@ internal sealed class ModEntry : Mod
 
     public override void Entry(IModHelper helper)
     {
-        this.textureAssetKey = helper.ModContent.GetInternalAssetName("content/ShedExpanded.png").BaseName;
+        string textureName = helper.ModContent.GetInternalAssetName("content/ShedExpanded.png").Name;
+        this.textureAssetKey = textureName.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+            ? textureName[..^4]
+            : textureName;
         this.paintMaskAssetKey = this.textureAssetKey + "_PaintMask";
 
         helper.Events.Content.AssetRequested += this.OnAssetRequested;
@@ -47,7 +50,7 @@ internal sealed class ModEntry : Mod
                     BuildCost = 0,
                     Size = new Point(9, 5),
                     HumanDoor = new Point(4, 4),
-                    CollisionMap = "XXXXXXXXX\nXXXXXXXXX\nXXXXXXXXX\nXXXXXXXXX\nXXXXOXXXX",
+                    CollisionMap = "XXXXXXXXX\nXXXXXXXXX\nXXXXXXXXX\nXXXXXXXXX\nXXXXXXXXX",
                     IndoorMap = "Shed2",
                     IndoorMapType = "StardewValley.Shed"
                 };
