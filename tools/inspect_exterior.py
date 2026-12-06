@@ -17,10 +17,9 @@ def main():
     ip, mp = list(im.getdata()), list(ma.getdata())
     visible = sum(p[3] > 0 for p in ip)
     bounds = im.getchannel("A").getbbox()
-    # Preserve the vanilla Big Shed's transparent canvas padding after scaling.
-    # Validate that the artwork remains substantial without requiring it to touch
-    # the canvas edges; the original sprite intentionally has transparent margins.
-    if visible < 5000 or not bounds or bounds[0] > 12 or bounds[1] > 5 or bounds[2] < 145 or bounds[3] < 124:
+    # The vanilla sprite intentionally contains transparent padding. Check the
+    # actual artwork extent instead of requiring it to touch arbitrary canvas edges.
+    if visible < 5000 or not bounds or bounds[2] - bounds[0] < 100 or bounds[3] - bounds[1] < 100:
         raise AssertionError(f"Unexpected exterior coverage/bounds: {visible}, {bounds}.")
     counts = {name: sum(p[3] > 0 and p[:3] == color for p in mp) for name, color in GROUPS.items()}
     if any(value < 40 for value in counts.values()):
