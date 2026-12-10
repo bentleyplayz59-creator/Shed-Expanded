@@ -117,6 +117,13 @@ jobs:
         uses: Pathoschild/SMAPI-ModBuildWorkflow/upload-release-artifacts@v1
         with:
           path: _releases
+
+      - name: Upload installable mod ZIP as a GitHub Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShedExpanded-Mod
+          path: _releases/*.zip
+          if-no-files-found: error
           create_attestations: ${{ github.ref == env.RELEASE_REF }}
 
       - name: Publish versioned GitHub Release
